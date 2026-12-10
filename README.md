@@ -33,7 +33,9 @@ If you do not have a working internet connection, you can download the binary of
 docker run -v <PATH_TO_BINARY>:/opt/factry/collector --restart unless-stopped -d --name factry-collector -e API_TOKEN=<API_TOKEN>  ghcr.io/factrylabs/collector:latest
 ```
 
-Replace `<PATH_TO_BINARY>` with the path to the binary of the Factry Historian Collector on your local machine. If you wish to make use of the auto-update feature, you must make sure that permissions are set correctly on the binary for the user running the Docker container.
+Replace `<PATH_TO_BINARY>` with the path to the binary of the Factry Historian Collector on your local machine.
+
+The collector runs as the unprivileged `factry` user (uid 10001). If the container lacks the capabilities to switch user (for example with `--cap-drop ALL`), it logs a warning and runs as root instead; start such containers with `--user 10001`. The image itself starts as root, so Kubernetes pods with `runAsNonRoot: true` must also set `runAsUser: 10001`. When started as root, the container first gives that user ownership of anything under `/var/opt/factry` and `/opt/factry` it does not own yet, including bind-mounted files such as the binary above, so their owner on the host changes to uid 10001. Auto-update needs the binary to be writable by uid 10001: a read-only mount keeps its owner and the collector cannot update itself.
 
 ## Additional Configuration via Environment Variables
 

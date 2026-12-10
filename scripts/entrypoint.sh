@@ -1,6 +1,19 @@
 #!/bin/sh
 set -e
 
+# Started as root: give the factry user anything it does not own yet (volumes
+# and binaries from images that ran as root), then run as factry.
+# Best effort: a read-only mount keeps its owner. --no-dereference changes a
+# symlink itself, never its target. Without the capabilities to switch user,
+# stay root.
+if [ "$(id -u)" = "0" ]; then
+    find /var/opt/factry /opt/factry ! -user factry -exec chown --no-dereference factry:factry {} + || true
+    if su-exec factry true 2>/dev/null; then
+        exec su-exec factry "$0" "$@"
+    fi
+    echo "Cannot switch to the factry user, running as root (start the container with --user 10001)"
+fi
+
 if [ -z "$API_TOKEN" ]; then
     echo "API_TOKEN is not set"
     exit 1

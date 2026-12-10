@@ -1,10 +1,11 @@
 FROM alpine:3
 
-# Install curl and jq
+# Install curl, jq and su-exec
 
-RUN apk add --no-cache curl jq
+RUN apk add --no-cache curl jq su-exec
 
-# Run as an unprivileged user
+# The collector runs as this unprivileged user. The entrypoint starts as root
+# only to fix ownership of volumes created by older root images, then drops to it.
 
 RUN adduser -D -u 10001 factry
 
@@ -19,8 +20,6 @@ RUN mkdir -p /var/opt/factry /opt/factry \
     && chown factry:factry /var/opt/factry /opt/factry
 
 WORKDIR /var/opt/factry
-
-USER factry
 
 # Set the entrypoint
 
